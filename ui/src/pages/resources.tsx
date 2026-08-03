@@ -41,6 +41,7 @@ export default function Resources({ _type }: { _type?: UsableResource }) {
       <ResourceTable
         type={type}
         onQueryChange={setQuery}
+        showServerQuery
         showTagsQuery
         showTemplateQuery
         showAvailableUpdatesQuery

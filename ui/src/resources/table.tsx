@@ -19,9 +19,14 @@ import {
   useUser,
 } from "@/lib/hooks";
 import { Types } from "komodo_client";
+import ResourceMultiSelector from "./multi-selector";
+
+/** Resource types whose query supports `specific.server_ids`. */
+const SERVER_HOSTED_TYPES: UsableResource[] = ["Stack", "Deployment", "Repo"];
 
 export interface ResourceTableProps extends StackProps {
   type: UsableResource;
+  showServerQuery?: boolean;
   showTagsQuery?: boolean;
   showTemplateQuery?: boolean;
   showAvailableUpdatesQuery?: boolean;
@@ -32,6 +37,7 @@ export interface ResourceTableProps extends StackProps {
 
 export default function ResourceTable({
   type,
+  showServerQuery,
   showTagsQuery,
   showTemplateQuery,
   showAvailableUpdatesQuery,
@@ -56,6 +62,22 @@ export default function ResourceTable({
   const tags = useTagsFilter();
   const [templates] = useTemplatesQueryBehavior();
 
+  const serverQuery = showServerQuery && SERVER_HOSTED_TYPES.includes(type);
+  const [selectedServers, setSelectedServers] = useState<string[]>([]);
+
+  // The selector works in Server names, but `server_ids` only accepts ids.
+  // The lookup is scoped to the selection, so it stays a small query.
+  const servers = useRead(
+    "ListServers",
+    { query: { names: selectedServers } },
+    { enabled: selectedServers.length > 0 },
+  ).data;
+  // Must be referentially stable, the query below is memoized on it.
+  const serverIds = useMemo(
+    () => servers?.map((server) => server.id) ?? [],
+    [servers],
+  );
+
   // Server side sort, passed up from the table.
   // The sort keys are resource type specific, so ignore
   // any sort captured on a previously selected type.
@@ -76,10 +98,14 @@ export default function ResourceTable({
       terms,
       tags: showTagsQuery ? tags : undefined,
       templates: showTemplateQuery ? templates : undefined,
-      specific:
-        showAvailableUpdatesQuery && (type === "Stack" || type === "Deployment")
-          ? { update_available: filterUpdateAvailable, ...specific }
-          : specific,
+      specific: {
+        ...(showAvailableUpdatesQuery &&
+        (type === "Stack" || type === "Deployment")
+          ? { update_available: filterUpdateAvailable }
+          : {}),
+        ...(serverQuery && serverIds.length ? { server_ids: serverIds } : {}),
+        ...specific,
+      },
     };
     onQueryChange?.(query);
     return query;
@@ -92,6 +118,8 @@ export default function ResourceTable({
     templates,
     showAvailableUpdatesQuery,
     filterUpdateAvailable,
+    serverQuery,
+    serverIds,
     specific,
   ]);
 
@@ -123,6 +151,7 @@ export default function ResourceTable({
     type,
     tags,
     templates,
+    selectedServers,
     filterUpdateAvailable,
     sort.sort_by,
     sort.sort_desc,
@@ -168,6 +197,13 @@ export default function ResourceTable({
                 fz="sm"
               />
             )}
+          {serverQuery && (
+            <ResourceMultiSelector
+              type="Server"
+              value={selectedServers}
+              onChange={setSelectedServers}
+            />
+          )}
           {showTemplateQuery && <TemplateQuerySelector />}
           {showTagsQuery && <TagsFilter />}
           <SearchInput value={search} onSearch={setSearch} />
