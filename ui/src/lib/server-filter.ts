@@ -17,6 +17,16 @@ export function serverFilterApplies(
   return !!showServerQuery && SERVER_QUERY_TYPES.includes(type);
 }
 
+/** Whether a resource list table filters by Pending Update. */
+export function updateAvailableFilterApplies(
+  type: string,
+  showAvailableUpdatesQuery: boolean | undefined,
+): boolean {
+  return (
+    !!showAvailableUpdatesQuery && UPDATE_AVAILABLE_QUERY_TYPES.includes(type)
+  );
+}
+
 /**
  * The `specific` of a resource list query: the selected Servers
  * (when the filter applies and any are selected), the Pending Update
@@ -42,8 +52,7 @@ export function listQuerySpecific<Specific extends object>({
   Specific | { server_ids?: string[]; update_available?: boolean } | undefined {
   const servers =
     serverFilterApplies(type, showServerQuery) && serverIds.length > 0;
-  const updates =
-    !!showAvailableUpdatesQuery && UPDATE_AVAILABLE_QUERY_TYPES.includes(type);
+  const updates = updateAvailableFilterApplies(type, showAvailableUpdatesQuery);
   if (!servers && !updates) return specific;
   return {
     ...(servers ? { server_ids: serverIds } : {}),

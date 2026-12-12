@@ -30,6 +30,7 @@ import {
   knownServerIds,
   listQuerySpecific,
   serverFilterApplies,
+  updateAvailableFilterApplies,
 } from "@/lib/server-filter";
 
 export interface ResourceTableProps extends StackProps {
@@ -78,9 +79,8 @@ export default function ResourceTable({
   const tags = useTagsFilter();
   const [templates] = useTemplatesQueryBehavior();
 
-  const { serverIds, setServerIds } = useServerFilter(
-    serverFilterApplies(type, showServerQuery),
-  );
+  const serverFilterOn = serverFilterApplies(type, showServerQuery);
+  const { serverIds, setServerIds } = useServerFilter(serverFilterOn);
 
   // Server side sort, passed up from the table.
   // The sort keys are resource type specific, so ignore
@@ -189,7 +189,7 @@ export default function ResourceTable({
         />
         <SearchInput value={search} onSearch={setSearch} />
         {showTagsQuery && <TagsFilter />}
-        {serverFilterApplies(type, showServerQuery) && (
+        {serverFilterOn && (
           <ResourceMultiSelector
             type="Server"
             value={serverIds}
@@ -197,16 +197,15 @@ export default function ResourceTable({
             byId
           />
         )}
-        {showAvailableUpdatesQuery &&
-          (type === "Stack" || type === "Deployment") && (
-            <LabelledSwitch
-              label="Pending Update"
-              checked={filterUpdateAvailable}
-              onCheckedChange={toggleFilterUpdateAvailable}
-              opacity={0.7}
-              fz="sm"
-            />
-          )}
+        {updateAvailableFilterApplies(type, showAvailableUpdatesQuery) && (
+          <LabelledSwitch
+            label="Pending Update"
+            checked={filterUpdateAvailable}
+            onCheckedChange={toggleFilterUpdateAvailable}
+            opacity={0.7}
+            fz="sm"
+          />
+        )}
         {showTemplateQuery && <TemplateQuerySelector />}
         {type === "Server" && <ServerShowStats />}
         <ExportToml listQuery={{ type, query }} tags={tags} />
