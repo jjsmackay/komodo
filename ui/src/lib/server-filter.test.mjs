@@ -6,6 +6,7 @@ import {
   knownServerIds,
   listQuerySpecific,
   serverFilterApplies,
+  serverParamIds,
 } from "./server-filter.ts";
 
 const a = "6730c0ffee0000000000aaaa";
@@ -132,4 +133,10 @@ test("Server ids pass through while the Servers load", () => {
 test("the selection is kept as is when every Server is known", () => {
   const selected = [a, b];
   assert.equal(knownServerIds(selected, [{ id: a }, { id: b }]), selected);
+});
+
+test("the URL's Server ids drop blanks and repeats, keeping their order", () => {
+  assert.deepEqual(serverParamIds([b, a, b, "", a]), [b, a]);
+  assert.deepEqual(serverParamIds([""]), []);
+  assert.deepEqual(serverParamIds([]), []);
 });

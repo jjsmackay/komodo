@@ -30,6 +30,7 @@ import {
   knownServerIds,
   listQuerySpecific,
   serverFilterApplies,
+  serverParamIds,
   updateAvailableFilterApplies,
 } from "@/lib/server-filter";
 
@@ -227,7 +228,9 @@ export default function ResourceTable({
 function useServerFilter(enabled: boolean) {
   const [params, setParams] = useSearchParams();
   // A string, so the selection is stable across renders.
-  const selectedKey = enabled ? params.getAll("server").join("\n") : "";
+  const selectedKey = enabled
+    ? serverParamIds(params.getAll("server")).join("\n")
+    : "";
   const selected = useMemo(
     () => (selectedKey ? selectedKey.split("\n") : []),
     [selectedKey],

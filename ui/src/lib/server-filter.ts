@@ -78,3 +78,11 @@ export function knownServerIds(
   // stays stable (eg. for an effect) as the Servers load.
   return known.length === selected.length ? selected : known;
 }
+
+/**
+ * The Server ids in the page URL's `server` search params, without
+ * blanks or repeats, which only a hand edited or odd shared URL has.
+ */
+export function serverParamIds(values: string[]): string[] {
+  return [...new Set(values.filter((value) => value))];
+}
