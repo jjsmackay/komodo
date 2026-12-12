@@ -38,7 +38,8 @@ export function listQuerySpecific<Specific extends object>({
   showAvailableUpdatesQuery?: boolean;
   filterUpdateAvailable: boolean;
   specific?: Specific;
-}): Specific | { server_ids?: string[]; update_available?: boolean } | undefined {
+}):
+  Specific | { server_ids?: string[]; update_available?: boolean } | undefined {
   const servers =
     serverFilterApplies(type, showServerQuery) && serverIds.length > 0;
   const updates =
@@ -61,5 +62,10 @@ export function knownServerIds(
   servers: { id: string }[] | undefined,
 ): string[] {
   if (!servers) return selected;
-  return selected.filter((id) => servers.some((server) => server.id === id));
+  const known = selected.filter((id) =>
+    servers.some((server) => server.id === id),
+  );
+  // The same array when none are dropped, so the selection
+  // stays stable (eg. for an effect) as the Servers load.
+  return known.length === selected.length ? selected : known;
 }

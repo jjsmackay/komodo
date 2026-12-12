@@ -57,7 +57,10 @@ test("nothing is added for other types", () => {
     );
   }
   const specific = { states: ["Ok"] };
-  assert.equal(listQuerySpecific({ ...base, type: "Build", specific }), specific);
+  assert.equal(
+    listQuerySpecific({ ...base, type: "Build", specific }),
+    specific,
+  );
 });
 
 test("Pending Update is kept for Stacks and Deployments", () => {
@@ -124,4 +127,9 @@ test("unknown Server ids are dropped once the Servers load", () => {
 test("Server ids pass through while the Servers load", () => {
   assert.deepEqual(knownServerIds([a, b], undefined), [a, b]);
   assert.deepEqual(knownServerIds([], undefined), []);
+});
+
+test("the selection is kept as is when every Server is known", () => {
+  const selected = [a, b];
+  assert.equal(knownServerIds(selected, [{ id: a }, { id: b }]), selected);
 });
