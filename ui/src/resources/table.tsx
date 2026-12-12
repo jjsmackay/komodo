@@ -23,12 +23,25 @@ import {
 } from "@/lib/hooks";
 import ServerShowStats from "./server/show-stats";
 import ExportToml from "@/components/export-toml";
+import ResourceMultiSelector from "./multi-selector";
+import { useSearchParams } from "react-router-dom";
+import { Types } from "komodo_client";
+import {
+  knownServerIds,
+  listQuerySpecific,
+  serverFilterApplies,
+} from "@/lib/server-filter";
 
 export interface ResourceTableProps extends StackProps {
   type: UsableResource;
   showTagsQuery?: boolean;
   showTemplateQuery?: boolean;
   showAvailableUpdatesQuery?: boolean;
+  /**
+   * Filter by Server (Stacks, Deployments and Repos), kept in
+   * the page URL's `server` search params. For the list pages.
+   */
+  showServerQuery?: boolean;
   newProps?: Parameters<RequiredResourceComponents["New"]>[0];
   specific?: AnyResourceQuery["specific"];
 }
@@ -38,6 +51,7 @@ export default function ResourceTable({
   showTagsQuery,
   showTemplateQuery,
   showAvailableUpdatesQuery,
+  showServerQuery,
   newProps,
   specific,
   ...stackProps
@@ -64,6 +78,10 @@ export default function ResourceTable({
   const tags = useTagsFilter();
   const [templates] = useTemplatesQueryBehavior();
 
+  const { serverIds, setServerIds } = useServerFilter(
+    serverFilterApplies(type, showServerQuery),
+  );
+
   // Server side sort, passed up from the table.
   // The sort keys are resource type specific, so ignore
   // any sort captured on a previously selected type.
@@ -84,10 +102,14 @@ export default function ResourceTable({
       terms,
       tags: showTagsQuery ? tags : undefined,
       templates: showTemplateQuery ? templates : undefined,
-      specific:
-        showAvailableUpdatesQuery && (type === "Stack" || type === "Deployment")
-          ? { update_available: filterUpdateAvailable, ...specific }
-          : specific,
+      specific: listQuerySpecific({
+        type,
+        showServerQuery,
+        serverIds,
+        showAvailableUpdatesQuery,
+        filterUpdateAvailable,
+        specific,
+      }),
     }),
     [
       type,
@@ -98,6 +120,8 @@ export default function ResourceTable({
       templates,
       showAvailableUpdatesQuery,
       filterUpdateAvailable,
+      showServerQuery,
+      serverIds,
       specific,
     ],
   );
@@ -132,6 +156,7 @@ export default function ResourceTable({
     tags,
     templates,
     filterUpdateAvailable,
+    serverIds,
     sort.sort_by,
     sort.sort_desc,
   ]);
@@ -164,6 +189,14 @@ export default function ResourceTable({
         />
         <SearchInput value={search} onSearch={setSearch} />
         {showTagsQuery && <TagsFilter />}
+        {serverFilterApplies(type, showServerQuery) && (
+          <ResourceMultiSelector
+            type="Server"
+            value={serverIds}
+            onChange={setServerIds}
+            byId
+          />
+        )}
         {showAvailableUpdatesQuery &&
           (type === "Stack" || type === "Deployment") && (
             <LabelledSwitch
@@ -182,4 +215,56 @@ export default function ResourceTable({
       {Table}
     </Stack>
   );
+}
+
+/**
+ * The Server filter, kept in the page URL as repeated `server` search
+ * params, so it survives a reload, can be shared, and is dropped on
+ * moving to another list page. `serverIds` holds only the ids of
+ * Servers which exist once they load ([knownServerIds]): a deleted
+ * Server's id is neither shown nor sent, and leaves the URL with the
+ * next change. Off (nothing read or written) unless `enabled`.
+ */
+function useServerFilter(enabled: boolean) {
+  const [params, setParams] = useSearchParams();
+  // A string, so the selection is stable across renders.
+  const selectedKey = enabled ? params.getAll("server").join("\n") : "";
+  const selected = useMemo(
+    () => (selectedKey ? selectedKey.split("\n") : []),
+    [selectedKey],
+  );
+
+  const servers = useRead(
+    "ListServers",
+    {
+      query: {
+        names: selected,
+        templates: Types.TemplatesQueryBehavior.Include,
+      },
+      limit: selected.length,
+    },
+    { enabled: selected.length > 0 },
+  ).data;
+
+  const serverIds = useMemo(
+    () => knownServerIds(selected, servers),
+    [selected, servers],
+  );
+
+  const setServerIds = useCallback(
+    (ids: string[]) =>
+      setParams(
+        (params) => {
+          const next = new URLSearchParams(params);
+          next.delete("server");
+          for (const id of ids) next.append("server", id);
+          return next;
+        },
+        // Picks don't add Back button entries.
+        { replace: true },
+      ),
+    [setParams],
+  );
+
+  return { serverIds, setServerIds };
 }

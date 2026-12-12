@@ -25,6 +25,7 @@ export default function Resources({ _type }: { _type?: UsableResource }) {
         showTagsQuery
         showTemplateQuery
         showAvailableUpdatesQuery
+        showServerQuery
       />
     </Page>
   );
