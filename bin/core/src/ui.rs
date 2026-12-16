@@ -122,10 +122,7 @@ impl Drop for TempDir {
 /// url) gets it in front, and `<head>` a `base-path` meta tag with it.
 /// An error when there is no `<head>`, or no script to edit: the UI
 /// wouldn't load.
-pub fn edit_index(
-  html: &str,
-  base_path: &str,
-) -> anyhow::Result<String> {
+fn edit_index(html: &str, base_path: &str) -> anyhow::Result<String> {
   static TAG: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
       r#"(?i)<([a-z][a-z0-9-]*)(?:"[^"]*"|'[^']*'|[^"'>])*>"#,

@@ -18,10 +18,10 @@ pub fn base_path_of(host: &str) -> anyhow::Result<String> {
     return Ok(String::new());
   }
   let path = url.path();
-  if path.is_empty() || path == "/" {
+  let path = path.strip_suffix('/').unwrap_or(path);
+  if path.is_empty() {
     return Ok(String::new());
   }
-  let path = path.strip_suffix('/').unwrap_or(path);
   let valid = path.split('/').skip(1).all(|segment| {
     !segment.is_empty()
       && segment.chars().all(|c| {
@@ -29,7 +29,7 @@ pub fn base_path_of(host: &str) -> anyhow::Result<String> {
           || matches!(c, '.' | '_' | '~' | '-')
       })
   });
-  if path.is_empty() || !valid {
+  if !valid {
     return Err(anyhow!(
       "Invalid 'host' (KOMODO_HOST): can't serve Komodo under the path '{}'. Each part between the '/' must be non-empty, and use only letters, digits, '.', '_', '~' and '-'",
       url.path()
