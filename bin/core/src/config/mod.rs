@@ -22,6 +22,7 @@ use mogh_pki::{
 };
 use serde::de::DeserializeOwned;
 
+mod base_path;
 mod env;
 
 /// Should call in startup to ensure Core errors without valid private key.
@@ -33,6 +34,16 @@ pub fn core_keys() -> &'static RotatableKeyPair {
       &core_config().private_key,
     )
     .unwrap()
+  })
+}
+
+/// The path Komodo is served under, from [core_config]'s `host`, see
+/// [base_path::base_path_of]. Empty when it is at the root.
+pub fn base_path() -> &'static str {
+  static BASE_PATH: OnceLock<String> = OnceLock::new();
+  // Checked when the config loaded.
+  BASE_PATH.get_or_init(|| {
+    base_path::base_path_of(&core_config().host).unwrap_or_default()
   })
 }
 
@@ -489,6 +500,8 @@ fn load_core_config(
   )?;
   config.webhook_secret =
     webhook_secret(std::mem::take(&mut config.webhook_secret));
+  config.host =
+    base_path::normalize_host(std::mem::take(&mut config.host))?;
   // A PEM key ends in a newline; an empty one is no key.
   config.init_admin_signing_key = config
     .init_admin_signing_key
@@ -783,6 +796,29 @@ mod tests {
     );
     let config = load("", &[("KOMODO_INIT_ADMIN_SIGNING_KEY", " ")]);
     assert_eq!(config.init_admin_signing_key, None);
+  }
+
+  /// A `host` with a path is used without the `/` at its end, and a
+  /// path Komodo can't be served under stops Core, naming the setting.
+  #[test]
+  fn the_path_of_the_host_is_checked() {
+    let load = |host: &str| {
+      load_core_config(vec![
+        ("KOMODO_CONFIG_PATHS".into(), "".into()),
+        ("KOMODO_HOST".into(), host.into()),
+      ])
+      .map(|(config, _)| config.host)
+    };
+    assert_eq!(
+      load("https://example.com/komodo/").unwrap(),
+      "https://example.com/komodo"
+    );
+    assert_eq!(
+      load("https://example.com/").unwrap(),
+      "https://example.com/"
+    );
+    let error = load("https://example.com/a//b").unwrap_err();
+    assert!(error.to_string().contains("KOMODO_HOST"), "{error}");
   }
 
   /// The config template the image ships (config/core.config.toml,

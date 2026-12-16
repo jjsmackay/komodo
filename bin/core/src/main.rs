@@ -30,6 +30,7 @@ mod state;
 mod supporter;
 mod sync;
 mod ts_client;
+mod ui;
 mod variables;
 
 async fn app() -> anyhow::Result<()> {
@@ -38,7 +39,7 @@ async fn app() -> anyhow::Result<()> {
 
   let startup_span = info_span!("CoreStartup");
 
-  async {
+  let ui = async {
     info!("Komodo Core version: v{}", env!("CARGO_PKG_VERSION"));
 
     // Login provider urls carrying credentials are refused over the
@@ -109,6 +110,11 @@ async fn app() -> anyhow::Result<()> {
         "'host' (KOMODO_HOST) is set to the example placeholder value. Set it to the url users open Komodo at, scheme included (eg. 'http://192.168.1.10:9120'), or logins with 2fa, passkeys or external providers fail."
       );
     }
+
+    // Served once Core is up, set up here: a UI which can't be
+    // served under the base path stops Core before it does anything.
+    let ui = ui::ServedUi::new(&config.ui_path, config::base_path())
+      .context("[FATAL] Failed to set up the UI for the path in 'host' (KOMODO_HOST)")?;
 
     rustls::crypto::aws_lc_rs::default_provider()
       .install_default()
@@ -182,7 +188,7 @@ async fn app() -> anyhow::Result<()> {
     schedule::spawn_schedule_executor();
     helpers::prune::spawn_prune_loop();
 
-    anyhow::Ok(())
+    anyhow::Ok(ui)
   }
   .instrument(startup_span)
   .await?;
@@ -211,7 +217,7 @@ async fn app() -> anyhow::Result<()> {
     }
   });
 
-  mogh_server::serve_app(api::app(), config, handle).await
+  mogh_server::serve_app(api::app(ui.path()), config, handle).await
 }
 
 fn main() -> anyhow::Result<()> {

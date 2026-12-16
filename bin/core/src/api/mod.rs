@@ -25,7 +25,9 @@ mod listener;
 mod terminal;
 pub(crate) mod ws;
 
-pub fn app() -> Router {
+/// Core's api, and the UI in the directory `ui_path`
+/// (see [crate::ui::ServedUi]).
+pub fn app(ui_path: &str) -> Router {
   let config = core_config();
   Router::new()
     .merge(serve_docs("Komodo API Docs", &KomodoApi::openapi()))
@@ -56,7 +58,7 @@ pub fn app() -> Router {
     .nest("/client", ts_client::router())
     .layer(memory_session_layer(config))
     .fallback_service(serve_static_ui(
-      &config.ui_path,
+      ui_path,
       config.ui_index_force_no_cache,
     ))
     .layer(cors_layer(config))
@@ -195,9 +197,12 @@ mod tests {
       content_security_policy: policy.to_string(),
       ..Default::default()
     };
-    let app = mogh_server::configure_app(super::app(), &&config)
-      .unwrap()
-      .into_make_service_with_connect_info::<std::net::SocketAddr>();
+    let app = mogh_server::configure_app(
+      super::app(&config.ui_path),
+      &&config,
+    )
+    .unwrap()
+    .into_make_service_with_connect_info::<std::net::SocketAddr>();
     let listener =
       tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();

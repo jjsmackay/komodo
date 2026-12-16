@@ -71,18 +71,22 @@ async fn serve_client_file(
 
   let mut headers = HeaderMap::new();
 
-  if path.ends_with(".js") {
+  if let Some(types) = types_header(&path) {
     headers.insert(
       "X-TypeScript-Types",
-      HeaderValue::from_str(&format!(
-        "/client/{}",
-        path.replace(".js", ".d.ts")
-      ))
-      .context("?? Invalid Header Value")?,
+      HeaderValue::from_str(&types)
+        .context("?? Invalid Header Value")?,
     );
   }
 
   Ok((headers, contents))
+}
+
+/// The `X-TypeScript-Types` of a module: its declarations, beside it.
+/// Relative to the module's own url, which may have a base path.
+fn types_header(path: &str) -> Option<String> {
+  let module = path.strip_suffix(".js")?;
+  Some(format!("./{module}.d.ts"))
 }
 
 #[cfg(test)]
@@ -90,6 +94,16 @@ mod tests {
   use std::collections::BTreeSet;
 
   use super::*;
+
+  #[test]
+  fn the_types_of_a_module_are_beside_it() {
+    assert_eq!(types_header("lib.js").as_deref(), Some("./lib.d.ts"));
+    assert_eq!(
+      types_header("mogh_auth_client.lib.js").as_deref(),
+      Some("./mogh_auth_client.lib.d.ts")
+    );
+    assert_eq!(types_header("lib.d.ts"), None);
+  }
 
   /// Core serves exactly the files of the bundled client in
   /// ui/public/client. A mogh_auth_client release can add a module
