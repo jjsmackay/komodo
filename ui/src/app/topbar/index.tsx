@@ -1,4 +1,5 @@
 import { AppShell, Box, Burger, Center, Flex, Group } from "@mantine/core";
+import { basePath } from "mogh_auth_client";
 import {
   SupporterBadge,
   SupporterHomeButton,
@@ -19,7 +20,9 @@ import TopbarAlerts from "./alerts";
 import KeyboardShortcuts from "./keyboard-shortcuts";
 
 /** Komodo's logo on the home button. */
-const LOGO = <img src="/mogh-512x512.png" width={32} alt="moghtech" />;
+const LOGO = (
+  <img src={`${basePath()}/mogh-512x512.png`} width={32} alt="moghtech" />
+);
 
 /**
  * What the hover card of the supporter badge says under the thanks,

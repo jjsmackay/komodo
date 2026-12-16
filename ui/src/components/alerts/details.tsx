@@ -5,6 +5,7 @@ import { ActionIcon, Button, Drawer, Group, Stack, Text } from "@mantine/core";
 import ErrorBoundary from "@/components/error-boundary";
 import { ICONS } from "@/lib/icons";
 import { Clock, Link2 } from "lucide-react";
+import { basePath } from "mogh_auth_client";
 import { CopyButton } from "mogh_ui";
 import { MonacoEditor } from "@/components/monaco-editor";
 import { LoadingScreen } from "mogh_ui";
@@ -155,7 +156,7 @@ export function AlertDetailsContent({
               : "ongoing"}
           </Group>
           <CopyButton
-            content={`${location.origin}/alerts/${alert._id?.$oid}`}
+            content={`${location.origin}${basePath()}/alerts/${alert._id?.$oid}`}
             icon={<Link2 size="1rem" />}
             label="shareable link"
           />

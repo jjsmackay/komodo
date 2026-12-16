@@ -8,6 +8,7 @@ import {
   useLocation,
 } from "react-router-dom";
 import { Center, Loader, Stack, Text } from "@mantine/core";
+import { basePath } from "mogh_auth_client";
 import { LoadingScreen, useAuthState, useResetOnUserChange } from "mogh_ui";
 import { type RequestError } from "komodo_client";
 import { isRefusedToken, sendableJwt, useJwt, useUser } from "@/lib/hooks";
@@ -61,7 +62,7 @@ export const Router = () => {
   }
 
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={basePath()}>
       <Routes>
         <Route path="login" element={<Login />} />
         <Route element={<RequireAuth />}>

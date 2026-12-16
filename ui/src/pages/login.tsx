@@ -1,3 +1,4 @@
+import { basePath } from "mogh_auth_client";
 import { LoginPage } from "mogh_ui";
 import { useIsAuthenticated, useUserInvalidate } from "@/lib/hooks";
 
@@ -12,7 +13,7 @@ export default function Login(props: {
       {...props}
       alreadyLoggedIn={alreadyLoggedIn}
       appName="KOMODO"
-      iconLink="/mogh-512x512.png"
+      iconLink={`${basePath()}/mogh-512x512.png`}
       iconLinkAlt="moghtech"
       exampleConfigLink="https://github.com/moghtech/komodo/blob/main/config/core.config.toml"
       onLogin={userInvalidate}

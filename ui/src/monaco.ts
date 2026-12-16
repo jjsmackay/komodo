@@ -1,5 +1,6 @@
 import * as monaco from "monaco-editor";
 import { configureMonacoYaml } from "monaco-yaml";
+import { basePath } from "mogh_auth_client";
 import { editorClientFiles } from "@/lib/client-files";
 
 /**
@@ -14,7 +15,7 @@ export default async function initMonaco() {
       {
         fileMatch: ["**/*compose.yml", "**/*compose.yaml"],
         uri: new URL(
-          "/schema/compose-spec.json",
+          `${basePath()}/schema/compose-spec.json`,
           window.location.href,
         ).toString(),
       },
@@ -25,7 +26,7 @@ export default async function initMonaco() {
   // and mogh_auth_client's declarations beside them, which the client's
   // declarations import as `./mogh_auth_client.<module>.js`.
   const promises: Promise<unknown>[] = editorClientFiles().map((file) =>
-    fetch(`/client/${file}`)
+    fetch(`${basePath()}/client/${file}`)
       .then((res) => res.text())
       .then((dts) =>
         monaco.typescript.typescriptDefaults.addExtraLib(
@@ -37,7 +38,7 @@ export default async function initMonaco() {
   promises.push(
     Promise.all(
       ["index.d.ts", "deno.d.ts"].map((file) =>
-        fetch(`/${file}`)
+        fetch(`${basePath()}/${file}`)
           .then((res) => res.text())
           .then((dts) =>
             monaco.typescript.typescriptDefaults.addExtraLib(

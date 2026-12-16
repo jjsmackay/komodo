@@ -109,3 +109,20 @@ test("every package the app shares with a linked package is deduped", async () =
   }
   assert.deepEqual(missing, []);
 });
+
+// Under a path of a domain (KOMODO_HOST) a script loading `/assets/..`
+// misses that path. Core adds it to the links of the index only.
+test("only the index links to the assets from the root", async () => {
+  const { config } = await load("production");
+  const { renderBuiltUrl } = config.experimental;
+  const url = (hostType) =>
+    renderBuiltUrl("assets/index-abc.js", {
+      type: "asset",
+      hostId: "host",
+      hostType,
+      ssr: false,
+    });
+  assert.equal(url("html"), "/assets/index-abc.js");
+  assert.deepEqual(url("js"), { relative: true });
+  assert.deepEqual(url("css"), { relative: true });
+});

@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WebsocketProvider } from "@/lib/socket";
 import { Router } from "@/router";
+import { basePath } from "mogh_auth_client";
 import { setAuthUrl, setSupporterUrl, ThemeProvider } from "mogh_ui";
 import { themeAdditionalColors } from "@/lib/color";
 import { Notifications } from "@mantine/notifications";
@@ -36,7 +37,7 @@ try {
 }
 
 export const KOMODO_BASE_URL =
-  import.meta.env.VITE_KOMODO_HOST || location.origin;
+  import.meta.env.VITE_KOMODO_HOST || location.origin + basePath();
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false } },
 });

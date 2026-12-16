@@ -61,6 +61,14 @@ const CONFIG: UserConfig = {
     // inlines those CJS deps with proper interop.
     include: ["path-browserify", "@mantine/form", "@tanstack/react-table"],
   },
+  experimental: {
+    // Komodo can be served under a path of a domain (KOMODO_HOST), which
+    // isn't known here. Scripts and styles find each other relative to
+    // their own url. The index keeps links from the root, the page can be
+    // any route: Core puts the path in front of them (bin/core/src/ui.rs).
+    renderBuiltUrl: (filename, { hostType }) =>
+      hostType === "html" ? `/${filename}` : { relative: true },
+  },
   build: {
     // The only chunks above the default 500 kB warning limit are
     // monaco-editor's core (~2.7 MB) and prettier's typescript parser

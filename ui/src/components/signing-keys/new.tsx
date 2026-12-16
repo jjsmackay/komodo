@@ -18,7 +18,7 @@ import {
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { Types } from "komodo_client";
-import { generateSigningKey } from "mogh_auth_client";
+import { basePath, generateSigningKey } from "mogh_auth_client";
 import { useState } from "react";
 import {
   CidrWhitelistInput,
@@ -250,7 +250,7 @@ function CreatedSigningKey({
 }) {
   const privateKey = created.private_key || undefined;
   const snippet = signingKeySnippet({
-    address: location.origin,
+    address: location.origin + basePath(),
     privateKey,
   });
   return (

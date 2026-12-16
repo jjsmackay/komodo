@@ -16,6 +16,7 @@ import ErrorBoundary from "@/components/error-boundary";
 import UserAvatar from "@/components/user-avatar";
 import { ICONS } from "@/lib/icons";
 import { Clock, Link2, SquarePen } from "lucide-react";
+import { basePath } from "mogh_auth_client";
 import {
   CopyButton,
   fmtDateWithMinutes,
@@ -176,7 +177,7 @@ export function UpdateDetailsContent({
               : "ongoing"}
           </Group>
           <CopyButton
-            content={`${location.origin}/updates/${update._id?.$oid}`}
+            content={`${location.origin}${basePath()}/updates/${update._id?.$oid}`}
             icon={<Link2 size="1rem" />}
             label="shareable link"
           />
