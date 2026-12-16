@@ -62,3 +62,20 @@ block in `package.json` pins the peer to our own version instead:
 ```
 
 Remove it once `react-xtermjs` publishes a release that peers on xterm 6.
+
+### Patched packages
+
+`patches/` changes `mogh_auth_client` and `mogh_ui` so that the UI works
+under a path of a domain (a `KOMODO_HOST` like `https://example.com/komodo`):
+they would otherwise navigate to, and load from, the root of the domain.
+`patch-package` applies the patches after every install, and both packages
+are pinned to the exact version patched.
+
+A patch which no longer applies fails the install. To update one of the packages:
+
+1. Delete its patch, and install the new version with `npm install --save-exact`.
+2. Make the same changes to its files in `node_modules`.
+3. Run `npx patch-package <package>`, then `npm test` (`patches.test.mjs`).
+
+Once a release of a package has the changes, delete its patch instead.
+Without any patch left, remove `patch-package` and the `postinstall` script.
