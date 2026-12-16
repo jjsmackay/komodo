@@ -1,0 +1,72 @@
+diff --git a/node_modules/mogh_ui/dist/auth/accounts.js b/node_modules/mogh_ui/dist/auth/accounts.js
+index fe8122c..29c8f39 100644
+--- a/node_modules/mogh_ui/dist/auth/accounts.js
++++ b/node_modules/mogh_ui/dist/auth/accounts.js
+@@ -39,7 +39,7 @@ function useResetOnUserChange() {
+ }
+ function addAccountPath() {
+   const params = new URLSearchParams({
+-    backto: location.pathname + location.search + location.hash,
++    backto: MoghAuth.withoutBasePath(location.pathname) + location.search + location.hash,
+     disableAutoLogin: "true"
+   });
+   return `/login?${params}`;
+diff --git a/node_modules/mogh_ui/dist/auth/hooks.js b/node_modules/mogh_ui/dist/auth/hooks.js
+index 7898ca4..c3c3e96 100644
+--- a/node_modules/mogh_ui/dist/auth/hooks.js
++++ b/node_modules/mogh_ui/dist/auth/hooks.js
+@@ -45,9 +45,9 @@ function externalLogin(providerSlug) {
+ }
+ let onReauthenticationRequired = () => {
+   const backto = encodeURIComponent(
+-    location.pathname + location.search + location.hash
++    MoghAuth.withoutBasePath(location.pathname) + location.search + location.hash
+   );
+-  setTimeout(() => location.assign(`/login?backto=${backto}`), 2e3);
++  setTimeout(() => location.assign(`${MoghAuth.basePath()}/login?backto=${backto}`), 2e3);
+ };
+ function setOnReauthenticationRequired(handler) {
+   onReauthenticationRequired = handler;
+diff --git a/node_modules/mogh_ui/dist/auth/login/index.js b/node_modules/mogh_ui/dist/auth/login/index.js
+index 012b1c7..6120cca 100644
+--- a/node_modules/mogh_ui/dist/auth/login/index.js
++++ b/node_modules/mogh_ui/dist/auth/login/index.js
+@@ -54,7 +54,7 @@ function LoginPage({
+       }
+     }
+   }, [options?.auto_redirect, secondFactorPending]);
+-  const maybeNavigate = isLoginPath(location.pathname) ? () => location.replace(backtoPath()) : void 0;
++  const maybeNavigate = isLoginPath(MoghAuth.withoutBasePath(location.pathname)) ? () => location.replace(MoghAuth.basePath() + backtoPath()) : void 0;
+   const onSuccess = ({ jwt }) => {
+     MoghAuth.LOGIN_TOKENS.add_and_change(jwt);
+     onLogin?.();
+@@ -353,7 +353,7 @@ function LoginBackButton() {
+   if (inRouter) {
+     return /* @__PURE__ */ jsx(BackButton, { to });
+   }
+-  return /* @__PURE__ */ jsx(Button, { component: "a", href: to, leftSection: /* @__PURE__ */ jsx(ChevronLeft, { size: "1rem" }), children: "Back" });
++  return /* @__PURE__ */ jsx(Button, { component: "a", href: MoghAuth.basePath() + to, leftSection: /* @__PURE__ */ jsx(ChevronLeft, { size: "1rem" }), children: "Back" });
+ }
+ export {
+   LoginPage
+diff --git a/node_modules/mogh_ui/dist/auth/login/providers.js b/node_modules/mogh_ui/dist/auth/login/providers.js
+index 4e13103..3b1524b 100644
+--- a/node_modules/mogh_ui/dist/auth/login/providers.js
++++ b/node_modules/mogh_ui/dist/auth/login/providers.js
+@@ -1,6 +1,7 @@
+ import { jsx } from "react/jsx-runtime";
+ import { Button, useComputedColorScheme } from "@mantine/core";
+ import { KeyRound } from "lucide-react";
++import { basePath } from "mogh_auth_client";
+ import { externalLogin } from "../hooks";
+ const MAX_HEADER_LOGIN_PROVIDERS = 3;
+ function LoginProviderIcon({
+@@ -14,7 +15,7 @@ function LoginProviderIcon({
+   return /* @__PURE__ */ jsx(
+     "img",
+     {
+-      src: `/icons/${kind.toLowerCase()}.svg`,
++      src: `${basePath()}/icons/${kind.toLowerCase()}.svg`,
+       alt: kind,
+       style: {
+         width: size,

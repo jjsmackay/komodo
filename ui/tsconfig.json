@@ -24,6 +24,11 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      /* The one copy vite.config.ts bundles (dedupe), which has the patch
+         of patches/: komodo_client's own copy would be taken for both. */
+      "mogh_auth_client": [
+        "./node_modules/mogh_auth_client/dist/lib.d.ts"
       ]
     }
   },

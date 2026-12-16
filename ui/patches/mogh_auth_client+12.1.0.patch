@@ -1,0 +1,70 @@
+diff --git a/node_modules/mogh_auth_client/dist/lib.d.ts b/node_modules/mogh_auth_client/dist/lib.d.ts
+index ab4c863..e8db3ff 100644
+--- a/node_modules/mogh_auth_client/dist/lib.d.ts
++++ b/node_modules/mogh_auth_client/dist/lib.d.ts
+@@ -45,6 +45,18 @@ export declare const TOKEN_EXCHANGE: {
+  * @param origin Default: the current origin.
+  */
+ export declare function safeBackto(backto?: string | null, origin?: string): string;
++/**
++ * The path the app is served under, eg. `/komodo`, behind a proxy which
++ * strips it: the content of the page's `base-path` meta tag, which the
++ * server adds. `""` at the root of the domain, or outside of a page.
++ */
++export declare function basePath(): string;
++/**
++ * `pathname` (eg. `location.pathname`) within the app: without its
++ * `basePath`. A path which isn't under it is returned as is
++ * (`/komodo-old` isn't under `/komodo`).
++ */
++export declare function withoutBasePath(pathname: string): string;
+ /**
+  * The client of the auth api mounted at `url`, eg.
+  * `https://example.com/auth`.
+diff --git a/node_modules/mogh_auth_client/dist/lib.js b/node_modules/mogh_auth_client/dist/lib.js
+index 198f682..f3b9877 100644
+--- a/node_modules/mogh_auth_client/dist/lib.js
++++ b/node_modules/mogh_auth_client/dist/lib.js
+@@ -71,6 +71,31 @@ export function safeBackto(backto = new URLSearchParams(location.search).get("ba
+         return "/";
+     }
+ }
++/**
++ * The path the app is served under, eg. `/komodo`, behind a proxy which
++ * strips it: the content of the page's `base-path` meta tag, which the
++ * server adds. `""` at the root of the domain, or outside of a page.
++ */
++export function basePath() {
++    return (globalThis.document
++        ?.querySelector('meta[name="base-path"]')
++        ?.getAttribute("content") ?? "");
++}
++/**
++ * `pathname` (eg. `location.pathname`) within the app: without its
++ * `basePath`. A path which isn't under it is returned as is
++ * (`/komodo-old` isn't under `/komodo`).
++ */
++export function withoutBasePath(pathname) {
++    const base = basePath();
++    if (!base)
++        return pathname;
++    if (pathname === base)
++        return "/";
++    return pathname.startsWith(base + "/")
++        ? pathname.slice(base.length)
++        : pathname;
++}
+ /**
+  * Whether `pathname` is the login page's own route, `/login` (or
+  * `/login/`). Not any path starting with it, like an app's
+@@ -152,8 +177,8 @@ export function MoghAuthClient(url, credential) {
+      * @param providerSlug The provider `slug` from `GetLoginOptions`.
+      */
+     const externalLogin = (providerSlug) => {
+-        const _redirect = isLoginPath(location.pathname)
+-            ? location.origin + safeBackto()
++        const _redirect = isLoginPath(withoutBasePath(location.pathname))
++            ? location.origin + basePath() + safeBackto()
+             : location.href;
+         const redirect = encodeURIComponent(_redirect);
+         location.replace(`${url}/external/${encodeURIComponent(providerSlug)}/login?redirect=${redirect}`);
