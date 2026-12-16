@@ -56,6 +56,10 @@ title = "Komodo"
 ## The scheme must match too: with an https host, the login session cookie is 'Secure',
 ## which browsers drop over plain http, so logins with 2FA, passkeys or external
 ## providers fail when users open Komodo at an http url.
+## Can have a path, eg. https://example.com/komodo, to serve Komodo under it, behind a
+## reverse proxy which strips the path. Each part of the path can only use letters,
+## digits, '.', '_', '~' and '-', otherwise Core does not start.
+## Docs: https://komo.do/docs/setup/advanced#serve-komodo-under-a-path
 ## Env: KOMODO_HOST
 ## Default: https://komodo.example.com, a placeholder: set your own.
 ## Core logs a warning at startup while it is the placeholder.
@@ -249,7 +253,7 @@ ui_path = "/app/ui"
 ## The UI's `index.html` is served with `Cache-Control: no-cache`, so browsers
 ## revalidate it, with its content hash (computed on startup) as ETag.
 ## Enable this to serve it without the ETag, eg. when the files at `ui_path`
-## change without a Core restart.
+## change without a Core restart. With a path in `host`, they need the restart anyway.
 ## Env: KOMODO_UI_INDEX_FORCE_NO_CACHE
 ## Default: false
 ui_index_force_no_cache = false
